@@ -1,0 +1,35 @@
+{
+  "name": "dsh-font",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Font-only typography plugin for DSH: interface, code, and terminal typefaces and sizes, configured on the plugin's own page. | 只改字体的 DSH 插件：界面与正文、代码、终端的字体与字号，配置页就在插件自己的页面里。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./client.js": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

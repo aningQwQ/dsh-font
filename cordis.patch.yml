@@ -1,0 +1,5 @@
+# dsh-font —— bundle patch。
+# Host 半边不做任何事：字体由浏览器半边写入外观（ui-theme）的字体设置。
+- insert:
+    - id: dsh-font
+      name: 'dsh-font'

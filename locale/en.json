@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Font",
+    "description": "Changes only typefaces, never colors. On this plugin's own page (Plugins → Installed → Font) click a font name to search and pick from fonts detected on this computer, each previewed in its own face; “Scan this computer” adds the rest, and a name can still be typed by hand. Sizes are set in the same page. Values live in the appearance plugin's font settings, so they match Settings → General and stay after this plugin is removed."
+  }
+}
