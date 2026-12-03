@@ -6,9 +6,9 @@
  * ctx.configForms 暴露的同一份配置表单，字体由官方外观运行时写到 body 上，
  * 因此不自己写字体变量，也不与「设置 → 通用」里的字号行互相覆盖。
  *
- * 字体是「挑」出来的，不是背出来的：页面用 canvas 度量逐个检测候选字体是否真的
- * 装在本机，点击字体名打开可搜索的列表并逐项预览；Chromium 下还可以调用
- * queryLocalFonts() 扫描本机全部字体；最后仍保留手动输入。
+ * 字体是「挑」出来的，不是背出来的：点字体名时用 queryLocalFonts() 读取本机
+ * 字体列表（Chromium 的 Local Font Access API，桌面版直接放行、浏览器需授权），
+ * 列表可搜索、逐项预览，没有任何内置候选；读不到时退回手动输入。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-font',
@@ -57,132 +57,6 @@ window.__ModuleLoader__.load({
     ])
 
     /**
-     * 候选字体：按「先中文、再界面、再代码」的实用顺序排列（检测后只显示真正
-     * 装了的），另外允许 queryLocalFonts() 把本机其余字体补进来。
-     */
-    const BASE_FONTS = [
-      // 中文
-      'HarmonyOS Sans SC',
-      'Noto Sans CJK SC',
-      'Noto Serif CJK SC',
-      'Noto Sans Mono CJK SC',
-      'Noto Sans SC',
-      'Noto Serif SC',
-      'Source Han Sans SC',
-      'Source Han Serif SC',
-      '思源黑体',
-      '思源宋体',
-      '霞鹜文楷',
-      'LXGW WenKai',
-      'LXGW WenKai Mono',
-      '霞鹜文楷等宽',
-      '更纱黑体 SC',
-      'Sarasa Gothic SC',
-      'Sarasa Mono SC',
-      '文泉驿正黑',
-      'WenQuanYi Zen Hei',
-      '文泉驿微米黑',
-      'WenQuanYi Micro Hei',
-      '文泉驿等宽正黑',
-      'WenQuanYi Zen Hei Mono',
-      '苹方-简',
-      'PingFang SC',
-      '微软雅黑',
-      'Microsoft YaHei',
-      '冬青黑体简体中文',
-      'Hiragino Sans GB',
-      '宋体',
-      'SimSun',
-      '黑体',
-      'SimHei',
-      '楷体',
-      'KaiTi',
-      '仿宋',
-      'FangSong',
-      '等线',
-      'DengXian',
-      'Noto Sans TC',
-      'Noto Sans HK',
-      // 界面
-      'Inter',
-      'SF Pro Text',
-      'Segoe UI',
-      'Helvetica Neue',
-      'Arial',
-      'Roboto',
-      'Ubuntu',
-      'Cantarell',
-      'Noto Sans',
-      'Noto Serif',
-      'DejaVu Sans',
-      'Liberation Sans',
-      'Fira Sans',
-      'IBM Plex Sans',
-      'Source Sans 3',
-      'HarmonyOS Sans',
-      // 代码
-      'JetBrains Mono',
-      'Fira Code',
-      'Cascadia Code',
-      'Cascadia Mono',
-      'SF Mono',
-      'Menlo',
-      'Consolas',
-      'Source Code Pro',
-      'IBM Plex Mono',
-      'Noto Sans Mono',
-      'DejaVu Sans Mono',
-      'Liberation Mono',
-      'Ubuntu Mono',
-      'Hack',
-      'Iosevka',
-      'Victor Mono',
-      'MesloLGS Nerd Font Mono',
-      'MesloLGL Nerd Font Mono',
-      'FantasqueSansM Nerd Font Mono',
-      'Adwaita Mono',
-      'Bitstream Vera Sans Mono',
-      'Monaco',
-    ]
-
-    /** 额外搜索词，让「霞鹜/文楷 wenkai」「雅黑 yahei」这类名字都能被搜到。 */
-    const SEARCH_ALIASES = {
-      '霞鹜文楷': 'lxgw wenkai xiawu wenkai',
-      'LXGW WenKai': 'lxgw wenkai 霞鹜',
-      'LXGW WenKai Mono': 'lxgw wenkai mono 霞鹜 等宽',
-      '霞鹜文楷等宽': 'lxgw wenkai mono 霞鹜 等宽',
-      '更纱黑体 SC': 'sarasa 更纱',
-      'Sarasa Gothic SC': 'sarasa 更纱',
-      'Sarasa Mono SC': 'sarasa mono 更纱 等宽',
-      '文泉驿正黑': 'wenquanyi wqy 文泉驿',
-      'WenQuanYi Zen Hei': 'wenquanyi wqy 文泉驿',
-      '文泉驿微米黑': 'wenquanyi wqy microhei 文泉驿',
-      'WenQuanYi Micro Hei': 'wenquanyi wqy 文泉驿',
-      '文泉驿等宽正黑': 'wenquanyi wqy mono 文泉驿 等宽',
-      'WenQuanYi Zen Hei Mono': 'wenquanyi wqy mono 文泉驿 等宽',
-      '苹方-简': 'pingfang 苹方',
-      'PingFang SC': 'pingfang 苹方',
-      '微软雅黑': 'yahei msyh 微软雅黑',
-      'Microsoft YaHei': 'yahei msyh 微软雅黑',
-      '思源黑体': 'source han sans 思源',
-      'Source Han Sans SC': 'sourcehan 思源',
-      '思源宋体': 'source han serif 思源',
-      'Source Han Serif SC': 'sourcehan 思源',
-      'Noto Sans CJK SC': 'noto cjk 思源',
-      'Noto Serif CJK SC': 'noto cjk 思源 serif',
-      'Noto Sans Mono CJK SC': 'noto cjk mono 思源 等宽',
-      'JetBrains Mono': 'jetbrains jb',
-      'Fira Code': 'firacode',
-      'Cascadia Code': 'cascadia',
-      'Consolas': 'console',
-      '等线': 'dengxian',
-      '楷体': 'kaiti',
-      '宋体': 'songti simsun',
-      '黑体': 'heiti simhei',
-      '仿宋': 'fangsong',
-    }
-
-    /**
      * 把用户输入整理成合法的 CSS font-family 列表：按逗号分段，去掉引号、反斜杠、
      * 尖括号和控制字符，非通用族名一律加双引号。与外观插件的规范化规则一致，
      * 因此外观插件再规范化一次也不会改变结果。
@@ -208,56 +82,10 @@ window.__ModuleLoader__.load({
       return `${quoteFamily(name)}, ${role === 'code' ? 'monospace' : 'sans-serif'}`
     }
 
-    /* ------------------------------------------------------------------ *
-     * 字体检测：用 canvas 量三种通用族的文字宽度，宽度变了说明这个字体真的
-     * 参与渲染，也就是装在本机。结果按字体名缓存。
-     * ------------------------------------------------------------------ */
-    const detectCache = new Map()
-    let measureContext
-
-    function getMeasureContext() {
-      if (measureContext !== undefined) return measureContext
-      measureContext = null
-      try {
-        if (typeof document !== 'undefined') {
-          const canvas = document.createElement('canvas')
-          measureContext = canvas.getContext('2d') ?? null
-        }
-      } catch (_failure) {
-        measureContext = null
-      }
-      return measureContext
-    }
-
-    /** 该字体是否参与渲染（已安装）。没有 canvas 时返回 null（无法判断）。 */
-    function isInstalledFamily(name) {
-      const ctx = getMeasureContext()
-      if (ctx === null) return null
-      if (detectCache.has(name)) return detectCache.get(name)
-      const sample = 'mmmwwww 汉字字形测试 0123'
-      let installed = false
-      for (const generic of ['serif', 'sans-serif', 'monospace']) {
-        try {
-          ctx.font = `48px ${generic}`
-          const baseline = ctx.measureText(sample).width
-          ctx.font = `48px ${quoteFamily(name)}, ${generic}`
-          const candidate = ctx.measureText(sample).width
-          if (Math.abs(candidate - baseline) > 0.01) {
-            installed = true
-            break
-          }
-        } catch (_failure) {
-          // 度量失败按不可用处理，不影响其余字体
-        }
-      }
-      detectCache.set(name, installed)
-      return installed
-    }
-
     const DICTS = {
       en: {
         summary: 'Typefaces for the interface, code, and terminal',
-        intro: 'Only typefaces and their sizes change here. Click a font name to pick or search installed fonts, or type one by hand; an empty font means the default stack.',
+        intro: 'Only typefaces and their sizes change here. Click a font name to read and search the fonts on this computer, or type one by hand; an empty font means the default stack.',
         groupFamily: 'Fonts',
         groupSize: 'Sizes',
         'family.text.label': 'Interface and body',
@@ -272,18 +100,18 @@ window.__ModuleLoader__.load({
         'pick.none': 'Default font',
         'pick.search': 'Search font names',
         'pick.scan': 'Scan this computer',
+        'pick.rescan': 'Scan again',
         'pick.scanning': 'Scanning…',
-        'pick.scanDone': 'Local fonts scanned; more are searchable now.',
-        'pick.scanUnsupported': 'This client cannot scan local fonts; the list shows detected common fonts only.',
-        'pick.scanDenied': 'Scanning was declined; the list shows detected common fonts only.',
-        'pick.installed': '{n} installed',
+        'pick.reading': 'Reading fonts from this computer…',
+        'pick.count': '{n} fonts on this computer',
+        'pick.denied': 'Font list permission was declined — use the field below, or try again.',
+        'pick.unsupported': 'This client cannot read the local font list — type the font name below.',
+        'pick.retry': 'Try again',
         'pick.noMatch': 'No matching font — try another word, or type the name below.',
-        'pick.missing': 'Missing the font you want? Install it on the system, press “Scan this computer”, or type its name below.',
+        'pick.missing': 'Missing the font you want? Install it on the system and scan again, or type its name below.',
         'pick.tooMany': 'Showing the first 300 of {n}; type more to narrow it down.',
         'pick.manual': 'Or type a font name',
         'pick.use': 'Use',
-        'pick.loading': 'Detecting available fonts…',
-        'pick.detectUnknown': 'This client cannot detect installed fonts; every name is listed.',
         'size.text.label': 'Body size',
         'size.text.hint': 'Conversation content',
         'size.code.label': 'Code size',
@@ -310,7 +138,7 @@ window.__ModuleLoader__.load({
       },
       zh: {
         summary: '界面、代码与终端的字体',
-        intro: '这里只改字体与字号，改完立即生效。点每行右侧的字体名，可以从本机已安装的字体里搜索、挑选，也可以手动输入；留空表示使用默认字体。',
+        intro: '这里只改字体与字号，改完立即生效。点每行右侧的字体名会读取本机字体，可搜索、挑选，也可以手动输入；留空表示使用默认字体。',
         groupFamily: '字体',
         groupSize: '字号',
         'family.text.label': '界面与正文',
@@ -325,18 +153,18 @@ window.__ModuleLoader__.load({
         'pick.none': '默认字体',
         'pick.search': '搜索字体名',
         'pick.scan': '扫描本机字体',
+        'pick.rescan': '重新扫描',
         'pick.scanning': '扫描中…',
-        'pick.scanDone': '已扫描本机字体，列表里可以搜到更多。',
-        'pick.scanUnsupported': '当前客户端不支持扫描本机字体，列表里只列出已检测到的常见字体。',
-        'pick.scanDenied': '扫描没有获得授权，列表里只列出已检测到的常见字体。',
-        'pick.installed': '已安装 {n} 个',
+        'pick.reading': '正在读取本机字体…',
+        'pick.count': '本机 {n} 个字体',
+        'pick.denied': '没有获得读取字体列表的授权，可以直接输入字体名，或重试。',
+        'pick.unsupported': '当前客户端无法读取本机字体列表，请在下面直接输入字体名。',
+        'pick.retry': '重试',
         'pick.noMatch': '没有匹配的字体，换个关键词，或在下面直接输入字体名。',
-        'pick.missing': '想要的字体不在列表里？先把它装进系统，再点「扫描本机字体」；或在下面直接输入字体名。',
+        'pick.missing': '想要的字体不在列表里？先在系统里安装，再点「重新扫描」；或在下面直接输入字体名。',
         'pick.tooMany': '只显示前 300 项（共 {n} 项），继续输入可缩小范围。',
         'pick.manual': '或直接输入字体名',
         'pick.use': '使用',
-        'pick.loading': '正在检测可用字体…',
-        'pick.detectUnknown': '当前客户端无法检测已安装字体，已列出全部候选名。',
         'size.text.label': '正文字号',
         'size.text.hint': '会话内容字号',
         'size.code.label': '代码字号',
@@ -455,40 +283,6 @@ window.__ModuleLoader__.load({
       return snapshot
     }
 
-    /**
-     * 候选字体目录：候选名 + 本机扫描到的名字，逐个检测是否已安装。
-     * @param {string[]} scanned queryLocalFonts() 得到的字体家族名。
-     */
-    function useFontCatalog(scanned, active) {
-      const [catalog, setCatalog] = useState({ status: 'loading', entries: [], unknown: false })
-      useEffect(() => {
-        if (!active) return undefined
-        const scannedSet = new Set(scanned)
-        const names = []
-        const seen = new Set()
-        for (const name of BASE_FONTS) {
-          if (!seen.has(name)) { seen.add(name); names.push(name) }
-        }
-        for (const name of scannedSet) {
-          if (!seen.has(name)) { seen.add(name); names.push(name) }
-        }
-        let unknown = false
-        const entries = names.map(name => {
-          let installed
-          if (scannedSet.has(name)) {
-            installed = true
-          } else {
-            installed = isInstalledFamily(name)
-            if (installed === null) unknown = true
-          }
-          return { name, installed }
-        })
-        setCatalog({ status: 'ready', entries, unknown })
-        return undefined
-      }, [scanned, active])
-      return catalog
-    }
-
     /** 展示用的字体名：单个字体去掉规范化时加的引号，多字体列表原样显示。 */
     function displayFamily(value) {
       if (value === '') return ''
@@ -496,34 +290,31 @@ window.__ModuleLoader__.load({
       return single !== null ? single[1] : value
     }
 
-    /** 字体家族行 + 选字面板。 */
+    /** 字体家族行 + 选字面板。列表完全来自本机（queryLocalFonts），没有内置候选。 */
     function FamilyField(props) {
       const {
         role, label, hint, value, disabled, t, open, panelId, onToggle, onClose, onPick, triggerRef,
-        catalog, query, onQuery, manual, onManual,
-        canScan, scanState, onScan,
+        fonts, fontState, query, onQuery, manual, onManual, canScan, onScan,
       } = props
       const q = query.trim().toLowerCase()
-      let installedCount = 0
-      let matched = []
-      for (const entry of catalog.entries) {
-        if (entry.installed !== false) installedCount += 1
-        if (!open || entry.installed === false) continue
-        if (q !== '') {
-          const hay = entry.name.toLowerCase()
-          const alias = Object.hasOwn(SEARCH_ALIASES, entry.name) ? SEARCH_ALIASES[entry.name] : undefined
-          if (!hay.includes(q) && (alias === undefined || !alias.includes(q))) continue
-        }
-        matched.push(entry)
-      }
+      const loaded = fonts !== null
+      const matched = !loaded || !open
+        ? []
+        : fonts.filter(name => q === '' || name.toLowerCase().includes(q))
       const shown = matched.slice(0, 300)
 
-      const scanNote = !open
-        ? null
-        : canScan === false ? t('pick.scanUnsupported')
-          : scanState === 'done' ? t('pick.scanDone')
-            : scanState === 'denied' ? t('pick.scanDenied')
-              : null
+      const status = loaded
+        ? t('pick.count', { n: String(fonts.length) })
+        : fontState === 'scanning' ? t('pick.reading')
+          : fontState === 'denied' ? t('pick.denied')
+            : fontState === 'unsupported' ? t('pick.unsupported')
+              : t('pick.reading')
+
+      const scanLabel = fontState === 'scanning'
+        ? t('pick.scanning')
+        : loaded ? t('pick.rescan')
+          : fontState === 'denied' ? t('pick.retry')
+            : t('pick.scan')
 
       return h('div', { className: 'df-field' },
         h('div', { className: 'df-row' },
@@ -593,15 +384,11 @@ window.__ModuleLoader__.load({
                 ? h('button', {
                   type: 'button',
                   className: 'df-ghost',
-                  disabled: scanState === 'scanning',
+                  disabled: fontState === 'scanning',
                   onClick: onScan,
-                }, scanState === 'scanning' ? t('pick.scanning') : t('pick.scan'))
+                }, scanLabel)
                 : null),
-            h('div', { className: 'df-picker-meta' },
-              h('span', null, catalog.status !== 'ready'
-                ? t('pick.loading')
-                : catalog.unknown ? t('pick.detectUnknown') : t('pick.installed', { n: String(installedCount) }))),
-            scanNote === null ? null : h('div', { className: 'df-note' }, scanNote),
+            h('div', { className: 'df-picker-meta' }, h('span', null, status)),
             h('ul', { className: 'df-font-list', 'aria-label': t('pick.listLabel') },
               h('li', { key: '__default' },
                 h('button', {
@@ -611,33 +398,31 @@ window.__ModuleLoader__.load({
                   'aria-pressed': value === '',
                   onClick: () => { onPick('') },
                 }, h('span', { className: 'df-font-name' }, t('pick.default')))),
-              shown.map(entry => {
-                const selected = normalizeFontFamily(entry.name) === value
-                return h('li', { key: entry.name },
+              shown.map(name => {
+                const selected = normalizeFontFamily(name) === value
+                return h('li', { key: name },
                   h('button', {
                     type: 'button',
                     className: 'df-font-item',
                     'data-selected': selected ? 'true' : 'false',
                     'aria-pressed': selected,
-                    title: entry.name,
-                    onClick: () => { onPick(entry.name) },
+                    title: name,
+                    onClick: () => { onPick(name) },
                   },
-                    h('span', { className: 'df-font-name' }, entry.name),
+                    h('span', { className: 'df-font-name' }, name),
                     h('span', {
                       className: 'df-font-sample',
-                      style: { fontFamily: cssFamily(entry.name, role) },
+                      style: { fontFamily: cssFamily(name, role) },
                       'aria-hidden': true,
                     }, '永 Aa 0123')))
               })),
-            shown.length === 0 && catalog.status === 'ready'
+            shown.length === 0 && loaded && q !== ''
               ? h('div', { className: 'df-note' }, t('pick.noMatch'))
-              : null,
-            catalog.status === 'ready'
-              ? h('div', { className: 'df-note' }, t('pick.missing'))
               : null,
             matched.length > shown.length
               ? h('div', { className: 'df-note' }, t('pick.tooMany', { n: String(matched.length) }))
               : null,
+            loaded ? h('div', { className: 'df-note' }, t('pick.missing')) : null,
             h('form', {
               className: 'df-manual',
               onSubmit: (event) => {
@@ -705,12 +490,12 @@ window.__ModuleLoader__.load({
     function FontForm(props) {
       const { t, fontForm: form } = props
       const snapshot = useFormSnapshot(form)
-      const [scanned, setScanned] = useState([])
+      /** 本机字体名；null 表示还没读过（或读不到）。 */
+      const [fontNames, setFontNames] = useState(null)
       const [scanState, setScanState] = useState('idle')
       const [openRole, setOpenRole] = useState(null)
       const [query, setQuery] = useState('')
       const [manual, setManual] = useState('')
-      const catalog = useFontCatalog(scanned, openRole !== null)
       /** 每行触发按钮的节点，关闭面板后把焦点还回去。 */
       const triggerRefs = useRef({})
       const pendingRef = useRef(0)
@@ -804,12 +589,14 @@ window.__ModuleLoader__.load({
             const family = font && typeof font.family === 'string' ? font.family : ''
             if (family !== '') names.add(family)
           }
-          setScanned([...names].sort((left, right) => left.localeCompare(right, 'zh-Hans-CN')))
+          setFontNames([...names].sort((left, right) => left.localeCompare(right, 'zh-Hans-CN')))
           setScanState('done')
         } catch (_failure) {
           setScanState('denied')
         }
       }
+
+      const canScan = typeof window !== 'undefined' && typeof window.queryLocalFonts === 'function'
 
       const closePicker = role => {
         setOpenRole(null)
@@ -829,9 +616,11 @@ window.__ModuleLoader__.load({
         setOpenRole(role)
         setQuery('')
         setManual('')
+        if (fontNames === null && scanState === 'idle') {
+          if (canScan) void scanFonts()
+          else setScanState('unsupported')
+        }
       }
-
-      const canScan = typeof window !== 'undefined' && typeof window.queryLocalFonts === 'function'
 
       const statusText = pending > 0
         ? t('status.saving')
@@ -852,13 +641,13 @@ window.__ModuleLoader__.load({
         onClose: () => { closePicker(role) },
         onPick: name => { applyFamily(role, name) },
         triggerRef: node => { triggerRefs.current[role] = node },
-        catalog,
+        fonts: fontNames,
+        fontState: scanState,
         query,
         onQuery: setQuery,
         manual,
         onManual: setManual,
         canScan,
-        scanState,
         onScan: () => { void scanFonts() },
       }))
 

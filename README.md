@@ -6,7 +6,7 @@
 
 1. 打开侧栏的 **插件** 页，在「已安装」里点开 **字体**（这是本插件自己的页面）。
 2. 点每行右侧的字体名，会展开可搜索的字体列表：列表只列**本机真正装了**的字体，每项都用它自己渲染一行预览（`永 Aa 0123`），点一下即应用。
-3. 列表只列**本机真的装了的**字体；想要更多，点列表上方的 **扫描本机字体**（需要浏览器授权）。扫描不可用时只显示已检测到的字体——想要的字体不在列表里，就把它装进系统再扫一次，或在列表底部直接输入字体名。
+3. 列表完全来自本机，没有内置候选。想要的字体不在列表里：先在系统里安装，再点 **重新扫描**；或直接在列表底部输入字体名。读不到列表时（浏览器不支持或拒绝授权）也用手动输入。
 4. 字号用加减按钮或直接输入调整。**使用默认字体** / 留空表示回到默认字体，页面底部的 **恢复默认** 会清掉本插件写入的全部改动。
 
 说明：
@@ -21,8 +21,8 @@
 A font-only DSH plugin: the interface and body, code, and terminal typefaces and their sizes are set on the plugin's own page, with no color changes.
 
 1. Open **Plugins** in the sidebar and pick **Font** under Installed — that is this plugin's own page.
-2. Click a font name on the right of a row to open a searchable list. It lists only fonts actually installed on this computer, each previewed in its own face (`永 Aa 0123`); click one to apply it.
-3. The list only contains fonts actually installed here. For more, click **Scan this computer** above the list (the browser asks for permission). When scanning is unavailable only detected fonts are listed — install the font you want and scan again, or type its name at the bottom of the list.
+2. Click a font name on the right of a row to read and open this computer's font list (the desktop app reads it directly; a browser asks once for permission). Each entry is previewed in its own face (`永 Aa 0123`); click one to apply it.
+3. The list comes entirely from this computer — there is no built-in catalogue. If your font is missing, install it on the system and press **Scan again**, or type its name at the bottom of the list. When the list cannot be read (unsupported client or declined permission), use the field.
 4. Sizes use the − / + buttons or direct input. **Use the default font** (or an empty value) restores the default stack, and **Restore defaults** at the bottom clears everything this plugin wrote.
 
 Notes:
