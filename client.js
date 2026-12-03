@@ -247,7 +247,7 @@ window.__ModuleLoader__.load({
             break
           }
         } catch (_failure) {
-          // 度量失败按「未安装」处理，不影响其余字体
+          // 度量失败按不可用处理，不影响其余字体
         }
       }
       detectCache.set(name, installed)
@@ -277,11 +277,8 @@ window.__ModuleLoader__.load({
         'pick.scanUnsupported': 'This client cannot scan local fonts; the list shows detected common fonts only.',
         'pick.scanDenied': 'Scanning was declined; the list shows detected common fonts only.',
         'pick.installed': '{n} installed',
-        'pick.showAll': 'Show uninstalled',
-        'pick.onlyInstalled': 'Installed only',
-        'pick.installedTag': 'installed',
-        'pick.notInstalled': 'not installed',
         'pick.noMatch': 'No matching font — try another word, or type the name below.',
+        'pick.missing': 'Missing the font you want? Install it on the system, press “Scan this computer”, or type its name below.',
         'pick.tooMany': 'Showing the first 300 of {n}; type more to narrow it down.',
         'pick.manual': 'Or type a font name',
         'pick.use': 'Use',
@@ -333,11 +330,8 @@ window.__ModuleLoader__.load({
         'pick.scanUnsupported': '当前客户端不支持扫描本机字体，列表里只列出已检测到的常见字体。',
         'pick.scanDenied': '扫描没有获得授权，列表里只列出已检测到的常见字体。',
         'pick.installed': '已安装 {n} 个',
-        'pick.showAll': '显示未安装',
-        'pick.onlyInstalled': '只看已安装',
-        'pick.installedTag': '已安装',
-        'pick.notInstalled': '未安装',
         'pick.noMatch': '没有匹配的字体，换个关键词，或在下面直接输入字体名。',
+        'pick.missing': '想要的字体不在列表里？先把它装进系统，再点「扫描本机字体」；或在下面直接输入字体名。',
         'pick.tooMany': '只显示前 300 项（共 {n} 项），继续输入可缩小范围。',
         'pick.manual': '或直接输入字体名',
         'pick.use': '使用',
@@ -409,11 +403,8 @@ window.__ModuleLoader__.load({
 .df-font-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .df-font-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
 .df-font-item[data-selected='true']{background:var(--dsw-alias-interactive-bg-hover);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l4)}
-.df-font-item:disabled{cursor:default}
 .df-font-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .df-font-sample{flex:none;color:var(--dsw-alias-label-secondary);font-size:12px;white-space:nowrap}
-.df-font-tag{flex:none;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);border:.5px solid var(--dsw-alias-border-l2);border-radius:999px;padding:0 6px}
-.df-font-tag-off{color:var(--dsw-alias-label-dimmed)}
 .df-manual{display:flex;align-items:center;gap:8px}
 .df-apply{flex:none;height:30px;padding:0 12px;border:0;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground);font:inherit;font-size:12px;cursor:pointer}
 .df-apply:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
@@ -509,7 +500,7 @@ window.__ModuleLoader__.load({
     function FamilyField(props) {
       const {
         role, label, hint, value, disabled, t, open, panelId, onToggle, onClose, onPick, triggerRef,
-        catalog, query, onQuery, showAll, onToggleShowAll, manual, onManual,
+        catalog, query, onQuery, manual, onManual,
         canScan, scanState, onScan,
       } = props
       const q = query.trim().toLowerCase()
@@ -517,8 +508,7 @@ window.__ModuleLoader__.load({
       let matched = []
       for (const entry of catalog.entries) {
         if (entry.installed !== false) installedCount += 1
-        if (!open) continue
-        if (entry.installed === false && !showAll) continue
+        if (!open || entry.installed === false) continue
         if (q !== '') {
           const hay = entry.name.toLowerCase()
           const alias = Object.hasOwn(SEARCH_ALIASES, entry.name) ? SEARCH_ALIASES[entry.name] : undefined
@@ -610,11 +600,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'df-picker-meta' },
               h('span', null, catalog.status !== 'ready'
                 ? t('pick.loading')
-                : catalog.unknown ? t('pick.detectUnknown') : t('pick.installed', { n: String(installedCount) })),
-              catalog.unknown
-                ? null
-                : h('button', { type: 'button', className: 'df-link', onClick: onToggleShowAll },
-                  showAll ? t('pick.onlyInstalled') : t('pick.showAll'))),
+                : catalog.unknown ? t('pick.detectUnknown') : t('pick.installed', { n: String(installedCount) }))),
             scanNote === null ? null : h('div', { className: 'df-note' }, scanNote),
             h('ul', { className: 'df-font-list', 'aria-label': t('pick.listLabel') },
               h('li', { key: '__default' },
@@ -631,10 +617,9 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     className: 'df-font-item',
-                    disabled: entry.installed === false,
                     'data-selected': selected ? 'true' : 'false',
                     'aria-pressed': selected,
-                    title: entry.installed === false ? t('pick.notInstalled') : entry.name,
+                    title: entry.name,
                     onClick: () => { onPick(entry.name) },
                   },
                     h('span', { className: 'df-font-name' }, entry.name),
@@ -642,15 +627,13 @@ window.__ModuleLoader__.load({
                       className: 'df-font-sample',
                       style: { fontFamily: cssFamily(entry.name, role) },
                       'aria-hidden': true,
-                    }, '永 Aa 0123'),
-                    entry.installed === null
-                      ? null
-                      : h('span', {
-                        className: entry.installed === false ? 'df-font-tag df-font-tag-off' : 'df-font-tag',
-                      }, entry.installed === false ? t('pick.notInstalled') : t('pick.installedTag'))))
+                    }, '永 Aa 0123')))
               })),
             shown.length === 0 && catalog.status === 'ready'
               ? h('div', { className: 'df-note' }, t('pick.noMatch'))
+              : null,
+            catalog.status === 'ready'
+              ? h('div', { className: 'df-note' }, t('pick.missing'))
               : null,
             matched.length > shown.length
               ? h('div', { className: 'df-note' }, t('pick.tooMany', { n: String(matched.length) }))
@@ -727,7 +710,6 @@ window.__ModuleLoader__.load({
       const [openRole, setOpenRole] = useState(null)
       const [query, setQuery] = useState('')
       const [manual, setManual] = useState('')
-      const [showAll, setShowAll] = useState(false)
       const catalog = useFontCatalog(scanned, openRole !== null)
       /** 每行触发按钮的节点，关闭面板后把焦点还回去。 */
       const triggerRefs = useRef({})
@@ -833,7 +815,6 @@ window.__ModuleLoader__.load({
         setOpenRole(null)
         setQuery('')
         setManual('')
-        setShowAll(false)
         const node = triggerRefs.current[role]
         if (node !== undefined && typeof node.focus === 'function') {
           requestAnimationFrame(() => { node.focus() })
@@ -848,7 +829,6 @@ window.__ModuleLoader__.load({
         setOpenRole(role)
         setQuery('')
         setManual('')
-        setShowAll(false)
       }
 
       const canScan = typeof window !== 'undefined' && typeof window.queryLocalFonts === 'function'
@@ -875,8 +855,6 @@ window.__ModuleLoader__.load({
         catalog,
         query,
         onQuery: setQuery,
-        showAll,
-        onToggleShowAll: () => { setShowAll(current => !current) },
         manual,
         onManual: setManual,
         canScan,
